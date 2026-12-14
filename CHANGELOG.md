@@ -1,6 +1,6 @@
 # @interop/x25519-key-agreement-key Changelog
 
-## 5.5.0 - TBD
+## 5.5.0 - 2026-12-14
 
 ### Added
 
