@@ -84,6 +84,20 @@ const keyPair = await X25519KeyAgreementKey2020.generate({
 
 ```
 
+Generating deterministically from a 32-byte `seed`. The seed is used as the raw
+X25519 secret, the same as `fromRawSecret()`, so the same seed always produces
+the same key pair. Any other length or type throws a `TypeError`.
+
+```js
+const keyPair = await X25519KeyAgreementKey2020.generate({ seed })
+```
+
+Do not use the same seed for a key of another algorithm, for example an Ed25519
+signing key. Derive a separate seed for each. The caller does this derivation.
+The `@interop` did CLI uses HKDF-SHA256 with an empty salt, the info string
+`x25519-key-derivation`, and a 32-byte output. A seeded key is not the same key
+as `fromEd25519()` of an Ed25519 key generated from that seed.
+
 Serializing just the public key:
 
 ```js

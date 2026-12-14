@@ -1,5 +1,19 @@
 # @interop/x25519-key-agreement-key Changelog
 
+## 5.5.0 - TBD
+
+### Added
+
+- Static `X25519KeyAgreementKey2020.multibaseHeader` (`z6LS`), so a did:key
+  driver can register the class with `use({ keyPairClass })`.
+
+### Changed
+
+- `generate({ seed })` uses the 32-byte `seed` as the raw X25519 secret, the
+  same as `fromRawSecret()`. The same seed always produces the same key pair.
+  The `seed` was ignored before. Do not share the seed with a key of another
+  algorithm. Any other length or type throws a `TypeError`.
+
 ## 5.4.3 - 2026-10-12
 
 ### Changed

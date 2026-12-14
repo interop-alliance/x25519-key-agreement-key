@@ -53,6 +53,9 @@ export class X25519KeyAgreementKey2020 extends AbstractKeyPair {
   // Used by CryptoLD harness's fromKeyId() method.
   static SUITE_CONTEXT: string =
     'https://w3id.org/security/suites/x25519-2020/v1'
+  // Used by `@interop/did-io` and `@interop/did-method-key` drivers
+  //   for registering supported methods via `use()`
+  static multibaseHeader: string = 'z6LS'
 
   publicKeyMultibase: string
   privateKeyMultibase?: string
@@ -109,12 +112,33 @@ export class X25519KeyAgreementKey2020 extends AbstractKeyPair {
    * Generates a new public/private X25519 Key Pair.
    *
    * @param {object} [options={}] - Keypair options (see controller docstring).
+   * @param {Uint8Array} [options.seed] - A 32-byte seed, used as the raw
+   *   X25519 secret (see {@link fromRawSecret}). The same seed always produces
+   *   the same key pair. When omitted, a random key pair is generated. Do not
+   *   share the seed with a key of another algorithm (for example an Ed25519
+   *   signing key). Derive a separate seed for each.
    *
    * @returns {Promise<X25519KeyAgreementKey2020>} Generated key pair.
    */
   static async generate(
     options: GenerateKeyPairOptions = {}
   ): Promise<X25519KeyAgreementKey2020> {
+    const { seed, ...keyOptions } = options
+    if (seed !== undefined) {
+      if (!(seed instanceof Uint8Array)) {
+        throw new TypeError('"seed" must be a Uint8Array.')
+      }
+      if (seed.length !== 32) {
+        throw new TypeError('Secret key seed must be 32 bytes.')
+      }
+      const { publicKeyMultibase, privateKeyMultibase } =
+        X25519KeyAgreementKey2020.fromRawSecret({ secret: seed })
+      return new X25519KeyAgreementKey2020({
+        publicKeyMultibase,
+        privateKeyMultibase,
+        ...keyOptions
+      })
+    }
     const { publicKey, privateKey } = await generateKeyPair()
 
     return new X25519KeyAgreementKey2020({
@@ -126,7 +150,7 @@ export class X25519KeyAgreementKey2020 extends AbstractKeyPair {
         MULTICODEC_X25519_PRIV_HEADER,
         privateKey
       ),
-      ...options
+      ...keyOptions
     })
   }
 

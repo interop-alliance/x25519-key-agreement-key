@@ -51,6 +51,69 @@ describe('X25519KeyAgreementKey2020 raw-secret API', () => {
     expect(Array.from(keyPair.rawSecret)).toEqual(Array.from(secret))
   })
 
+  it('should expose the did:key multibase header of its public keys', async () => {
+    const generated = await X25519KeyAgreementKey2020.generate()
+    expect(X25519KeyAgreementKey2020.multibaseHeader).toBe('z6LS')
+    expect(
+      generated.publicKeyMultibase.startsWith(
+        X25519KeyAgreementKey2020.multibaseHeader
+      )
+    ).toBe(true)
+  })
+
+  it('should use a seed as the raw secret in generate()', async () => {
+    const seed = new Uint8Array(32).fill(5)
+    const generated = await X25519KeyAgreementKey2020.generate({
+      seed,
+      controller: 'did:example:1234'
+    })
+    const fromSecret = X25519KeyAgreementKey2020.fromRawSecret({ secret: seed })
+
+    expect(generated.publicKeyMultibase).toBe(fromSecret.publicKeyMultibase)
+    expect(generated.privateKeyMultibase).toBe(fromSecret.privateKeyMultibase)
+    expect(Array.from(generated.rawSecret)).toEqual(Array.from(seed))
+    expect(generated.controller).toBe('did:example:1234')
+    expect(generated.id).toBe(
+      `did:example:1234#${generated.publicKeyMultibase}`
+    )
+
+    const other = await X25519KeyAgreementKey2020.generate({
+      seed: new Uint8Array(32).fill(6)
+    })
+    expect(other.publicKeyMultibase).not.toBe(generated.publicKeyMultibase)
+  })
+
+  it('should generate the RFC 7748 public key from its secret as a seed', async () => {
+    const hexToBytes = (hex: string): Uint8Array =>
+      Uint8Array.from(hex.match(/../g)!, byte => parseInt(byte, 16))
+    // RFC 7748, section 6.1 (Alice's key pair)
+    const seed = hexToBytes(
+      '77076d0a7318a57d3c16c17251b26645df4c2f87ebc0992ab177fba51db92c2a'
+    )
+    const generated = await X25519KeyAgreementKey2020.generate({ seed })
+    const publicKey = multibaseDecode(
+      MULTICODEC_X25519_PUB_HEADER,
+      generated.publicKeyMultibase
+    )
+    expect(Buffer.from(publicKey).toString('hex')).toBe(
+      '8520f0098930a754748b7ddcb43ef75a0dbf3a0d26381af4eba4a98eaa9b4e6a'
+    )
+  })
+
+  it('should reject a seed that is not 32 bytes', async () => {
+    await expect(
+      X25519KeyAgreementKey2020.generate({ seed: new Uint8Array(16) })
+    ).rejects.toThrow(new TypeError('Secret key seed must be 32 bytes.'))
+  })
+
+  it('should reject a seed that is not a Uint8Array', async () => {
+    await expect(
+      X25519KeyAgreementKey2020.generate({
+        seed: 'not bytes' as unknown as Uint8Array
+      })
+    ).rejects.toThrow(new TypeError('"seed" must be a Uint8Array.'))
+  })
+
   it('should derive a public key matching generate()/fromRawSecret', async () => {
     const generated = await X25519KeyAgreementKey2020.generate()
     const rebuilt = X25519KeyAgreementKey2020.fromRawSecret({
